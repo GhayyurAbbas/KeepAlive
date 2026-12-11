@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest something KeepAlive should do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      placeholder: I work shifts that change every week, so fixed work hours don't fit…
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like KeepAlive to do?
+    validations:
+      required: true

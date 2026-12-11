@@ -1,0 +1,73 @@
+<Window x:Class="KeepAlive.Tray.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KeepAlive" Width="480" SizeToContent="Height" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="24,20,24,22">
+        <!-- Status -->
+        <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="StatusDot" Width="14" Height="14" VerticalAlignment="Center" Margin="0,2,10,0"/>
+            <TextBlock x:Name="StatusTitle" FontSize="20" FontWeight="SemiBold" Text="Off" TextWrapping="Wrap"/>
+        </StackPanel>
+        <TextBlock x:Name="StatusDetail" TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.8"/>
+        <TextBlock x:Name="LastNudge" Margin="0,4,0,0" FontSize="12" Opacity="0.6"/>
+
+        <!-- Controls -->
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+            <Button x:Name="ToggleButton" MinWidth="150" Style="{DynamicResource AccentButtonStyle}" Click="Toggle_Click"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+            <TextBlock Text="Or keep me available for" VerticalAlignment="Center"/>
+            <ComboBox x:Name="DurationBox" Margin="8,0" MinWidth="120"/>
+            <Button Content="Start" MinWidth="70" Click="StartFor_Click"/>
+        </StackPanel>
+
+        <Separator Margin="0,18,0,12"/>
+
+        <!-- Rules: when "Keep me available" holds back -->
+        <TextBlock Text="Rules" FontWeight="SemiBold"/>
+        <CheckBox x:Name="WorkHoursCheck" Content="Only during my work hours" Margin="0,8,0,0" Click="Rules_Changed"/>
+        <StackPanel x:Name="WorkHoursPanel" Margin="28,6,0,0">
+            <StackPanel x:Name="DaysPanel" Orientation="Horizontal"/>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <TextBlock Text="From" VerticalAlignment="Center"/>
+                <ComboBox x:Name="WorkStartBox" Margin="8,0" MinWidth="90" SelectionChanged="Rules_Changed"/>
+                <TextBlock Text="to" VerticalAlignment="Center"/>
+                <ComboBox x:Name="WorkEndBox" Margin="8,0" MinWidth="90" SelectionChanged="Rules_Changed"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <CheckBox x:Name="BreakCheck" Content="Take a break from" ToolTip="Apps show you as away during the break, like lunch" VerticalAlignment="Center" Click="Rules_Changed"/>
+            <ComboBox x:Name="BreakStartBox" Margin="8,0" MinWidth="90" SelectionChanged="Rules_Changed"/>
+            <TextBlock Text="to" VerticalAlignment="Center"/>
+            <ComboBox x:Name="BreakEndBox" Margin="8,0" MinWidth="90" SelectionChanged="Rules_Changed"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <CheckBox x:Name="LimitCheck" Content="Turn off after" VerticalAlignment="Center" Click="Rules_Changed"/>
+            <ComboBox x:Name="LimitBox" Margin="8,0" MinWidth="90" SelectionChanged="Rules_Changed"/>
+            <TextBlock x:Name="LimitNote" Text="Not needed with work hours" VerticalAlignment="Center" FontSize="12" Opacity="0.6"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <CheckBox x:Name="BatteryCheck" Content="Pause on battery below" VerticalAlignment="Center" Click="Rules_Changed"/>
+            <ComboBox x:Name="BatteryBox" Margin="8,0" MinWidth="80" SelectionChanged="Rules_Changed"/>
+        </StackPanel>
+
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12" Opacity="0.65"
+                   Text="&quot;Keep me available for&quot; ignores work hours and breaks: it does what you asked, for as long as you asked."/>
+
+        <Separator Margin="0,16,0,12"/>
+
+        <!-- Options -->
+        <CheckBox x:Name="StartupCheck" Content="Start with Windows" Click="Startup_Click"/>
+        <TextBlock x:Name="HotkeyText" Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.8"/>
+
+        <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" FontSize="12" Opacity="0.65">
+            KeepAlive acts only after a minute with no keyboard or mouse input. It sends Windows an input that
+            moves nothing, so your cursor and windows are never touched, and it never unlocks a locked PC.
+            While it's on, your PC won't lock or sleep on its own.
+        </TextBlock>
+    </StackPanel>
+</Window>

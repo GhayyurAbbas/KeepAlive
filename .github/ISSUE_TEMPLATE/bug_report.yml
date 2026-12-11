@@ -1,0 +1,72 @@
+name: Bug report
+description: KeepAlive doesn't keep you available, or something else doesn't work as expected
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: I turned KeepAlive on and left the PC for 10 minutes. I expected to stay Available in Teams, but I showed as Away.
+    validations:
+      required: true
+
+  - type: textarea
+    id: status
+    attributes:
+      label: What did the KeepAlive window say?
+      description: The title and the line under it, e.g. "Paused — Outside your work hours…".
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app showed the wrong status?
+      options:
+        - Microsoft Teams (new)
+        - Microsoft Teams (classic)
+        - Teams in a browser
+        - Slack
+        - Zoom
+        - Other
+        - Not about status
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of `%LOCALAPPDATA%\KeepAlive\keepalive.log`. It only lists when KeepAlive was turned on, off or paused, and problems.
+      render: text
+
+  - type: input
+    id: version
+    attributes:
+      label: KeepAlive version
+      description: Right-click KeepAlive.exe → Properties → Details, or see the release you downloaded.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: download
+    attributes:
+      label: Which download?
+      options:
+        - win-x64 (most PCs)
+        - win-arm64
+        - win-x64-net10-runtime
+        - winget
+        - Scoop
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R, type `winver` and press Enter.
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
