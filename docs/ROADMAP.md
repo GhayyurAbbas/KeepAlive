@@ -36,7 +36,7 @@ What existing jigglers don't do:
   Signs through SignPath automatically once it's configured.
 - ✅ winget and Scoop manifests in `packaging/` (hashes filled in from the release).
 - ✅ README with screenshot, install options and FAQ; changelog; issue templates.
-- ⏳ Publish: GitHub repo, `v1.0.0` tag, winget PR.
+- ✅ Published: [v1.0.0 release](https://github.com/GhayyurAbbas/KeepAlive/releases/tag/v1.0.0), winget PR [microsoft/winget-pkgs#503518](https://github.com/microsoft/winget-pkgs/pull/503518) (in review).
 - ⏳ Code signing (apply to SignPath Foundation, as for Kenma).
 
 ## Later
