@@ -6,11 +6,11 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.0.0/KeepAlive-1.0.0-win-x64.zip",
-            "hash": "<from SHA256SUMS.txt of the v1.0.0 release>"
+            "hash": "09f74354472e393bc19b0351d89497827b2f5edb49f56acbccf58eb6d10a4221"
         },
         "arm64": {
             "url": "https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.0.0/KeepAlive-1.0.0-win-arm64.zip",
-            "hash": "<from SHA256SUMS.txt of the v1.0.0 release>"
+            "hash": "8f396c810147a300df00f21b6461c485ba9ab5722f440e8ffc5029f48223472f"
         }
     },
     "shortcuts": [
