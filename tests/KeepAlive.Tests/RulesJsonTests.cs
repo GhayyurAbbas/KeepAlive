@@ -16,6 +16,7 @@ public class RulesJsonTests
             WorkHours = new WorkHours([DayOfWeek.Sunday, DayOfWeek.Thursday], new TimeRange(new TimeOnly(8, 30), new TimeOnly(16, 0))),
             Breaks = [new TimeRange(new TimeOnly(13, 0), new TimeOnly(13, 30))],
             TurnOffAfter = TimeSpan.FromHours(8),
+            CoverAwayUpTo = TimeSpan.FromMinutes(30),
             PauseBelowBattery = 20,
             NudgeAfter = TimeSpan.FromSeconds(90),
         };
@@ -27,6 +28,7 @@ public class RulesJsonTests
         Assert.Equal(rules.WorkHours.Hours, back.WorkHours.Hours);
         Assert.Equal(rules.Breaks, back.Breaks);
         Assert.Equal(rules.TurnOffAfter, back.TurnOffAfter);
+        Assert.Equal(rules.CoverAwayUpTo, back.CoverAwayUpTo);
         Assert.Equal(rules.PauseBelowBattery, back.PauseBelowBattery);
         Assert.Equal(rules.NudgeAfter, back.NudgeAfter);
     }

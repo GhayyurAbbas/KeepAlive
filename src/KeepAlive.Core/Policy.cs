@@ -33,7 +33,10 @@ public sealed record Status(Mode Mode, DateTimeOffset? Until = null, DateTimeOff
 /// <param name="Idle">Time since the last keyboard or mouse input, as Windows counts it.</param>
 /// <param name="Locked">The Windows session is locked (Win+L, or the lock screen after sleep).</param>
 /// <param name="BatteryPercent">Charge left while running on battery; null when plugged in or without a battery.</param>
-public readonly record struct Conditions(DateTimeOffset Now, TimeSpan Idle, bool Locked = false, int? BatteryPercent = null);
+/// <param name="AwayFor">
+/// Time since the user's own last input, not counting KeepAlive's. Null means the same as <paramref name="Idle"/>.
+/// </param>
+public readonly record struct Conditions(DateTimeOffset Now, TimeSpan Idle, bool Locked = false, int? BatteryPercent = null, TimeSpan? AwayFor = null);
 
 public enum Act
 {
@@ -50,7 +53,7 @@ public enum Act
 }
 
 /// <summary>Why KeepAlive is paused.</summary>
-public enum PauseReason { None, Locked, LowBattery, OutsideWorkHours, Break }
+public enum PauseReason { None, Locked, LowBattery, OutsideWorkHours, Break, LongAbsence }
 
 /// <param name="Reason">Short, for the log.</param>
 /// <param name="Next">When this pause ends or the current stretch of work hours does, if known.</param>
@@ -95,6 +98,10 @@ public static class Policy
                     var end = local.Date + b.End.ToTimeSpan();
                     return new(Act.Pause, "On a break", end > local ? end : end.AddDays(1), PauseReason.Break);
                 }
+
+            // Short breaks only: past the limit, the user isn't stepping away, they're gone.
+            if (rules.CoverAwayUpTo is { } cover && (now.AwayFor ?? now.Idle) >= cover)
+                return new(Act.Pause, $"Away for over {Format(cover)}", Pause: PauseReason.LongAbsence);
         }
 
         if (now.Idle >= rules.NudgeAfter) return new(Act.Nudge, $"Idle for {Format(now.Idle)}", workEnd);

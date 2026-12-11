@@ -56,6 +56,12 @@ public sealed class Rules
     /// <summary>Daily breaks (e.g. lunch) when apps should show you as away. Like work hours, only for "On".</summary>
     public List<TimeRange> Breaks { get; set; } = new();
 
+    /// <summary>
+    /// Short breaks only: cover you until you've been away this long (since your own last input), then let apps
+    /// show you as away. For "On" only; "On for a while" is an explicit request.
+    /// </summary>
+    public TimeSpan? CoverAwayUpTo { get; set; }
+
     /// <summary>Turn "On" off after this long, so it's never left on all night. Not used with work hours, which already end each day.</summary>
     public TimeSpan? TurnOffAfter { get; set; }
 

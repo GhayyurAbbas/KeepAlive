@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+- **Short breaks only**: a new rule that covers short breaks but not long absences. After a limit you choose
+  (15 minutes to 2 hours since your own last keyboard or mouse input), apps show you as away. KeepAlive's
+  own input doesn't count, so it never extends the limit itself.
+
 ## 1.0.0
 
 First release.

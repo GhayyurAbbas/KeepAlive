@@ -26,7 +26,12 @@
 
         <!-- Rules: when "Keep me available" holds back -->
         <TextBlock Text="Rules" FontWeight="SemiBold"/>
-        <CheckBox x:Name="WorkHoursCheck" Content="Only during my work hours" Margin="0,8,0,0" Click="Rules_Changed"/>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <CheckBox x:Name="CoverCheck" Content="Short breaks only: show me away after" VerticalAlignment="Center" Click="Rules_Changed"
+                      ToolTip="Covers coffee breaks and reading, not long absences. Counts from your last own keyboard or mouse input."/>
+            <ComboBox x:Name="CoverBox" Margin="8,0" MinWidth="90" SelectionChanged="Rules_Changed"/>
+        </StackPanel>
+        <CheckBox x:Name="WorkHoursCheck" Content="Only during my work hours" Margin="0,10,0,0" Click="Rules_Changed"/>
         <StackPanel x:Name="WorkHoursPanel" Margin="28,6,0,0">
             <StackPanel x:Name="DaysPanel" Orientation="Horizontal"/>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">

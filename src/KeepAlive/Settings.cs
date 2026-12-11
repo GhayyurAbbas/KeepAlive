@@ -32,6 +32,8 @@ namespace KeepAlive.Tray
                 s.Rules.NudgeAfter = TimeSpan.FromSeconds(Math.Clamp(s.Rules.NudgeAfter.TotalSeconds, 15, 240));
                 if (s.Rules.PauseBelowBattery is { } b) s.Rules.PauseBelowBattery = Math.Clamp(b, 1, 100);
                 if (s.Rules.TurnOffAfter is { } t && t < TimeSpan.FromMinutes(15)) s.Rules.TurnOffAfter = TimeSpan.FromMinutes(15);
+                // Shorter than Teams' own 5 minutes would make the rule pointless.
+                if (s.Rules.CoverAwayUpTo is { } c && c < TimeSpan.FromMinutes(5)) s.Rules.CoverAwayUpTo = TimeSpan.FromMinutes(5);
                 return s;
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)

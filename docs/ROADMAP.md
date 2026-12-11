@@ -39,8 +39,44 @@ What existing jigglers don't do:
 - ✅ Published: [v1.0.0 release](https://github.com/GhayyurAbbas/KeepAlive/releases/tag/v1.0.0), winget PR [microsoft/winget-pkgs#503518](https://github.com/microsoft/winget-pkgs/pull/503518) (in review).
 - ⏳ Code signing (apply to SignPath Foundation, as for Kenma).
 
+## The plan: match every competitor, then go further
+
+Competitors checked in December 2026: Move Mouse, Mouse Jiggler, Caffeine (Zhorn), PowerToys Awake (free);
+Stay Green, Neverawayteams (paid); Teams Stay Active and similar browser extensions.
+
+### What they have that KeepAlive still needs (parity)
+
+| Feature | Who has it | Plan |
+|---|---|---|
+| Command line: `--on`, `--off`, `--for 2h`, `--until 17:30`, `--toggle` (talks to the running copy) | Mouse Jiggler, Caffeine | v1.2 |
+| Keep available **until a time** (e.g. until 17:30), not only for a duration | PowerToys Awake, Caffeine | v1.2 |
+| Different hours per day (e.g. a short Thursday), several breaks in the window | Move Mouse (schedules, blackouts) | v1.3 |
+| Adjustable timing (how soon after you stop it acts) | Mouse Jiggler, Move Mouse | v1.3 |
+| Keyboard fallback (invisible F15 key) for setups that ignore mouse input | Caffeine | v1.3 |
+| Run a program or script when it turns on or off | Move Mouse | v1.4 |
+| Microsoft Store, Chocolatey and a Scoop bucket, besides winget | Move Mouse, Mouse Jiggler | v1.2–v1.3 |
+| Code-signed releases (no SmartScreen warning) | — | when SignPath approves |
+
+Deliberately **not** copied: working while the PC is locked (Move Mouse) and an "undetectable mode"
+(Neverawayteams). KeepAlive stays visible and never works around the lock screen.
+
+### What none of them do (KeepAlive's own)
+
+1. ✅ **Short breaks only** (v1.1). Covers coffee breaks and reading, not long absences: after a limit you
+   choose (15 min – 2 h since your own last input), apps show you as away. KeepAlive tells its own input
+   apart from yours, so its nudges never extend the limit.
+2. **Teams status check** (v1.2). Read the new Teams client's local logs to show your real Teams status in
+   the window and tray, and warn when Teams shows you as Away even though KeepAlive is on. Local only.
+3. **Only while a chat app is running** (v1.2). Act only when Teams, Slack or Zoom is open; otherwise let the
+   PC sleep as usual.
+4. **"Welcome back" summary** (v1.2). When you return: "You were away 18 min and stayed Available." Plus how
+   long KeepAlive covered you today. Nothing is hidden from you.
+5. **Days off** (v1.3). Skip public holidays and leave days, from a list or a calendar (.ics) file.
+6. **Honest by design.** Open source, visible in the tray, no network, never works around the lock screen,
+   and a log of everything it did. Positioning, not code, but no paid competitor can say the same.
+
 ## Later
 
 - Remember the last "Keep me available for" choice.
-- Several breaks in the window, not only in settings.json.
 - Show the status in the tray tooltip with the time it resumes.
+- macOS version (Stay Green and Wavy cover Mac); only if there's demand.

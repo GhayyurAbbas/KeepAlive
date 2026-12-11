@@ -172,6 +172,8 @@ namespace KeepAlive.Tray
                     PauseReason.Locked => "The PC is locked, so apps show you as away until you unlock it.",
                     PauseReason.LowBattery => $"{d.Reason}, so apps may show you as away. KeepAlive resumes when you plug in.",
                     PauseReason.Break => $"On a break: apps show you as away.{resumes}",
+                    PauseReason.LongAbsence => $"You've been away for {Policy.Format(engine.AwayFor)}, longer than a short break, " +
+                                               "so apps show you as away. KeepAlive resumes when you're back.",
                     _ => $"Outside your work hours, so apps show you as away as usual.{resumes}",
                 };
             }

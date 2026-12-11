@@ -21,6 +21,7 @@ namespace KeepAlive.Tray
         /// <summary>Choices for work hours and breaks: every half hour.</summary>
         static readonly TimeOnly[] Times = Enumerable.Range(0, 48).Select(i => new TimeOnly(i / 2, i % 2 * 30)).ToArray();
         static readonly int[] LimitHours = [2, 4, 6, 8, 10, 12];
+        static readonly int[] CoverMinutes = [15, 30, 45, 60, 90, 120];
         static readonly int[] BatteryLevels = [10, 20, 30, 40, 50];
 
         internal event Action? SettingsChanged;
@@ -58,6 +59,7 @@ namespace KeepAlive.Tray
             foreach (var box in new[] { WorkStartBox, WorkEndBox, BreakStartBox, BreakEndBox })
                 foreach (var t in Times) box.Items.Add(t.ToString("t"));
             foreach (var h in LimitHours) LimitBox.Items.Add($"{h} hours");
+            foreach (var m in CoverMinutes) CoverBox.Items.Add(Policy.Format(TimeSpan.FromMinutes(m)));
             foreach (var p in BatteryLevels) BatteryBox.Items.Add($"{p}%");
             LoadRules();
 
@@ -106,6 +108,9 @@ namespace KeepAlive.Tray
         {
             _loading = true;
             var r = _settings.Rules;
+            CoverCheck.IsChecked = r.CoverAwayUpTo is not null;
+            CoverBox.SelectedIndex = Nearest(CoverMinutes, r.CoverAwayUpTo?.TotalMinutes ?? 30);
+
             var hours = r.WorkHours ?? WorkHours.Default;
             WorkHoursCheck.IsChecked = r.WorkHours is not null;
             foreach (var b in _dayButtons) b.IsChecked = hours.Days.Contains((DayOfWeek)b.Tag);
@@ -129,6 +134,7 @@ namespace KeepAlive.Tray
         {
             if (_loading) return;
             var r = _settings.Rules;
+            r.CoverAwayUpTo = CoverCheck.IsChecked == true ? TimeSpan.FromMinutes(CoverMinutes[CoverBox.SelectedIndex]) : null;
             r.WorkHours = WorkHoursCheck.IsChecked == true
                 ? new WorkHours(_dayButtons.Where(b => b.IsChecked == true).Select(b => (DayOfWeek)b.Tag).ToArray(),
                     new TimeRange(Times[WorkStartBox.SelectedIndex], Times[WorkEndBox.SelectedIndex]))
@@ -146,6 +152,7 @@ namespace KeepAlive.Tray
 
         void UpdateRuleControls()
         {
+            CoverBox.IsEnabled = CoverCheck.IsChecked == true;
             bool work = WorkHoursCheck.IsChecked == true;
             WorkHoursPanel.IsEnabled = work;
             BreakStartBox.IsEnabled = BreakEndBox.IsEnabled = BreakCheck.IsChecked == true;

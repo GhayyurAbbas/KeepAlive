@@ -181,6 +181,45 @@ public class PolicyTests
     public void Time_limit_doesnt_apply_without_a_start_time() =>
         Assert.Equal(Act.Nudge, Decide(new Status(Mode.On), After, now: T0.AddDays(3), rules: new Rules { TurnOffAfter = TimeSpan.FromHours(1) }).Act);
 
+    // Short breaks only
+
+    static Decision DecideAway(Status s, TimeSpan idle, TimeSpan awayFor, Rules rules) =>
+        Policy.Decide(s, new Conditions(T0, idle, AwayFor: awayFor), rules);
+
+    static Rules Cover30 => new() { CoverAwayUpTo = TimeSpan.FromMinutes(30) };
+
+    [Fact]
+    public void Short_breaks_are_covered()
+    {
+        // KeepAlive's own nudges keep Windows' idle time low; what counts is the user's own last input.
+        Assert.Equal(Act.Nudge, DecideAway(Status.On(T0), After, TimeSpan.FromMinutes(29), Cover30).Act);
+    }
+
+    [Fact]
+    public void Long_absence_pauses_until_the_user_is_back()
+    {
+        var d = DecideAway(Status.On(T0), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(30), Cover30);
+        Assert.Equal(Act.Pause, d.Act);
+        Assert.Equal(PauseReason.LongAbsence, d.Pause);
+        Assert.Null(d.Next);
+        Assert.Equal(Act.Hold, DecideAway(Status.On(T0), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2), Cover30).Act);
+    }
+
+    [Fact]
+    public void Away_time_defaults_to_idle_time() =>
+        Assert.Equal(PauseReason.LongAbsence, Decide(Status.On(T0), TimeSpan.FromHours(1), rules: Cover30).Pause);
+
+    [Fact]
+    public void On_for_a_while_covers_any_absence() =>
+        Assert.Equal(Act.Nudge, DecideAway(Status.For(TimeSpan.FromHours(2), T0), After, TimeSpan.FromMinutes(90), Cover30).Act);
+
+    [Fact]
+    public void Work_hours_and_breaks_explain_a_pause_before_long_absence()
+    {
+        var rules = new Rules { CoverAwayUpTo = TimeSpan.FromMinutes(30), Breaks = [new TimeRange(T(8), T(10))] };
+        Assert.Equal(PauseReason.Break, DecideAway(Status.On(T0), After, TimeSpan.FromHours(1), rules).Pause);
+    }
+
     // Battery
 
     [Fact]

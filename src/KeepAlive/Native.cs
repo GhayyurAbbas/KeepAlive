@@ -28,12 +28,20 @@ namespace KeepAlive.Tray
         static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
         /// <summary>Time since the last keyboard or mouse input in this session: what Teams and the lock screen go by.</summary>
-        public static TimeSpan IdleTime()
+        public static TimeSpan IdleTime() => Since(LastInputTick());
+
+        /// <summary>
+        /// When the last keyboard or mouse input happened, in <see cref="GetTickCount"/> milliseconds. Each input
+        /// gets its own value, so it also tells KeepAlive's own input apart from the user's.
+        /// </summary>
+        public static uint LastInputTick()
         {
             var info = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
-            if (!GetLastInputInfo(ref info)) return TimeSpan.Zero;
-            return TimeSpan.FromMilliseconds(unchecked(GetTickCount() - info.dwTime)); // both wrap after 49.7 days
+            return GetLastInputInfo(ref info) ? info.dwTime : GetTickCount();
         }
+
+        /// <summary>Time since a <see cref="LastInputTick"/> value. Both wrap after 49.7 days, which the subtraction handles.</summary>
+        public static TimeSpan Since(uint tick) => TimeSpan.FromMilliseconds(unchecked(GetTickCount() - tick));
 
         /// <summary>
         /// Sends a mouse movement of zero pixels. Windows counts it as input, which resets the idle time,

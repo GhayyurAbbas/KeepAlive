@@ -16,10 +16,15 @@ namespace KeepAlive.Tray
         readonly Settings _settings;
         readonly DispatcherTimer _timer;
         bool _locked;
+        // Input times (see Native.LastInputTick): the user's last own input, and KeepAlive's last nudge.
+        uint _userInputTick = Native.LastInputTick();
+        uint? _nudgeTick;
 
         public Status Status => _settings.Status;
         public bool Locked => _locked;
         public DateTimeOffset? LastNudge { get; private set; }
+        /// <summary>Time since the user's own last keyboard or mouse input, not counting KeepAlive's.</summary>
+        public TimeSpan AwayFor => Native.Since(_userInputTick);
         /// <summary>What the last check decided.</summary>
         public Decision Decision { get; private set; }
         /// <summary>Why KeepAlive couldn't do its job at the last attempt, or null when it could.</summary>
@@ -65,7 +70,10 @@ namespace KeepAlive.Tray
         public void Check()
         {
             var now = DateTimeOffset.Now;
-            var decision = Policy.Decide(Status, new Conditions(now, Native.IdleTime(), _locked, BatteryPercent()), _settings.Rules);
+            uint last = Native.LastInputTick();
+            if (last != _nudgeTick) _userInputTick = last; // newer than KeepAlive's own input, so it's the user's
+            var conditions = new Conditions(now, Native.Since(last), _locked, BatteryPercent(), AwayFor);
+            var decision = Policy.Decide(Status, conditions, _settings.Rules);
             bool wasPaused = Decision.Act == Act.Pause;
             if (decision.Act == Act.Pause && (!wasPaused || decision.Reason != Decision.Reason)) Log.Write($"Paused: {decision.Reason}.");
             else if (wasPaused && decision.Act is Act.Hold or Act.Nudge) Log.Write("Resumed.");
@@ -108,7 +116,9 @@ namespace KeepAlive.Tray
             // Windows may accept the input yet drop it, e.g. when an app running as administrator is in front.
             // So check that the idle time actually went back to zero.
             await Task.Delay(150);
-            bool worked = sent && Native.IdleTime() < TimeSpan.FromSeconds(1);
+            uint tick = Native.LastInputTick();
+            bool worked = sent && Native.Since(tick) < TimeSpan.FromSeconds(1);
+            if (worked) _nudgeTick = tick;
             string? problem = worked ? null
                 : "Windows didn't accept KeepAlive's input, so apps may show you as away. " +
                   "This happens when an app running as administrator is in front; switch to another window.";

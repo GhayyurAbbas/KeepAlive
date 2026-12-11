@@ -18,6 +18,8 @@ grab a coffee, read a printout, or wait for a long build. Turn it off, and every
 - **Works with any app.** Teams (new and classic), Slack, Zoom, Outlook, Webex: anything that goes by Windows' idle time.
 - **On for a while, or until you stop it.** Keep available for 30 minutes to 8 hours, or until you turn it off.
 - **Rules, so it's never on when it shouldn't be:**
+  - **Short breaks only**: covers coffee breaks and reading, not long absences. After the limit you choose
+    (15 minutes to 2 hours since your own last input), apps show you as away as usual.
   - **Work hours**, e.g. Sun–Thu 9:00–18:00. Outside them you show as away as usual, even if you forget KeepAlive is on.
   - **A daily break**, e.g. 13:00–14:00 for lunch.
   - **A time limit**, so it turns itself off after a few hours (when you don't use work hours).
