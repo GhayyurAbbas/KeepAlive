@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-14)
 
 - **A new window** in the style of Windows 11 Settings: cards with toggle switches, details that open when a
   rule is on, and the status at the top.
