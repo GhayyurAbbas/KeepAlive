@@ -1,5 +1,5 @@
 PackageIdentifier: GhayyurAbbas.KeepAlive
-PackageVersion: 1.0.0
+PackageVersion: 1.2.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -8,10 +8,10 @@ NestedInstallerFiles:
 MinimumOSVersion: 10.0.17763.0
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.0.0/KeepAlive-1.0.0-win-x64.zip
-    InstallerSha256: 09F74354472E393BC19B0351D89497827B2F5EDB49F56ACBCCF58EB6D10A4221
+    InstallerUrl: https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.2.0/KeepAlive-1.2.0-win-x64.zip
+    InstallerSha256: C6B66B8A4C4BE568A4BED5F0B2A24AB0268C937080A012239B3A42F6D39F78B0
   - Architecture: arm64
-    InstallerUrl: https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.0.0/KeepAlive-1.0.0-win-arm64.zip
-    InstallerSha256: 8F396C810147A300DF00F21B6461C485BA9AB5722F440E8FFC5029F48223472F
+    InstallerUrl: https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.2.0/KeepAlive-1.2.0-win-arm64.zip
+    InstallerSha256: BD5F7CF75C69853B4CFC95D56BB8803859B4E4A0F4CCF9CB9FB5281D4EA54E05
 ManifestType: installer
 ManifestVersion: 1.6.0

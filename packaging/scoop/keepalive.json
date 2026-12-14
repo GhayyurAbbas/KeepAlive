@@ -1,16 +1,16 @@
 {
-    "version": "1.0.0",
+    "version": "1.2.0",
     "description": "Stay Available in Teams, Slack and Zoom when you step away from your Windows PC.",
     "homepage": "https://github.com/GhayyurAbbas/KeepAlive",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.0.0/KeepAlive-1.0.0-win-x64.zip",
-            "hash": "09f74354472e393bc19b0351d89497827b2f5edb49f56acbccf58eb6d10a4221"
+            "url": "https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.2.0/KeepAlive-1.2.0-win-x64.zip",
+            "hash": "c6b66b8a4c4be568a4bed5f0b2a24ab0268c937080a012239b3a42f6d39f78b0"
         },
         "arm64": {
-            "url": "https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.0.0/KeepAlive-1.0.0-win-arm64.zip",
-            "hash": "8f396c810147a300df00f21b6461c485ba9ab5722f440e8ffc5029f48223472f"
+            "url": "https://github.com/GhayyurAbbas/KeepAlive/releases/download/v1.2.0/KeepAlive-1.2.0-win-arm64.zip",
+            "hash": "bd5f7cf75c69853b4cfc95d56bb8803859b4e4a0f4ccf9cb9fb5281d4ea54e05"
         }
     },
     "shortcuts": [
