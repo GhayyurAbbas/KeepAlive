@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -19,6 +21,8 @@ namespace KeepAlive.Tray
         // Input times (see Native.LastInputTick): the user's last own input, and KeepAlive's last nudge.
         uint _userInputTick = Native.LastInputTick();
         uint? _nudgeTick;
+        readonly Tracker _tracker = new();
+        readonly TeamsWatcher _teams = new();
 
         public Status Status => _settings.Status;
         public bool Locked => _locked;
@@ -30,8 +34,17 @@ namespace KeepAlive.Tray
         /// <summary>Why KeepAlive couldn't do its job at the last attempt, or null when it could.</summary>
         public string? Problem { get; private set; }
 
+        /// <summary>Whether a chat app (<see cref="Rules.ChatApps"/>) was running at the last check.</summary>
+        public bool ChatAppRunning { get; private set; }
+        /// <summary>The status new Teams shows, read from its local log; null when Teams isn't running or unknown.</summary>
+        public string? TeamsAvailability => _teams.Availability;
+        /// <summary>KeepAlive is keeping the user available right now (on, not paused, and its input works).</summary>
+        public bool Covering => Decision.Act is Act.Hold or Act.Nudge && Problem is null;
+
         /// <summary>Raised after every check and every change of status.</summary>
         public event Action? Changed;
+        /// <summary>Raised when the user is back from an absence KeepAlive covered at least in part.</summary>
+        public event Action<Absence>? CameBack;
 
         public Engine(Settings settings)
         {
@@ -72,7 +85,9 @@ namespace KeepAlive.Tray
             var now = DateTimeOffset.Now;
             uint last = Native.LastInputTick();
             if (last != _nudgeTick) _userInputTick = last; // newer than KeepAlive's own input, so it's the user's
-            var conditions = new Conditions(now, Native.Since(last), _locked, BatteryPercent(), AwayFor);
+            ChatAppRunning = AnyRunning(_settings.Rules.ChatApps, out bool teams);
+            if (teams) _teams.Read(); else _teams.Clear();
+            var conditions = new Conditions(now, Native.Since(last), _locked, BatteryPercent(), AwayFor, ChatAppRunning);
             var decision = Policy.Decide(Status, conditions, _settings.Rules);
             bool wasPaused = Decision.Act == Act.Pause;
             if (decision.Act == Act.Pause && (!wasPaused || decision.Reason != Decision.Reason)) Log.Write($"Paused: {decision.Reason}.");
@@ -97,8 +112,42 @@ namespace KeepAlive.Tray
                     Nudge(now);
                     break;
             }
+            if (_tracker.Observe(now, AwayFor, Covering) is { } absence) Back(absence);
             Changed?.Invoke();
         }
+
+        void Back(Absence absence)
+        {
+            Log.Write(absence.Fully
+                ? $"Back after {Policy.Format(absence.Duration)}, covered throughout."
+                : $"Back after {Policy.Format(absence.Duration)}, covered for {Policy.Format(absence.Covered)}.");
+            var today = DateOnly.FromDateTime(DateTime.Now);
+            if (_settings.Today.Date != today) _settings.Today = new Coverage { Date = today };
+            _settings.Today.Breaks++;
+            _settings.Today.Covered += absence.Covered;
+            _settings.Save();
+            CameBack?.Invoke(absence);
+        }
+
+        /// <summary>Whether any of these processes runs in this session; <paramref name="teams"/> tells about new Teams.</summary>
+        static bool AnyRunning(System.Collections.Generic.IEnumerable<string> names, out bool teams)
+        {
+            var chatApps = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool any = false;
+            teams = false;
+            foreach (var p in Process.GetProcesses())
+            {
+                using (p)
+                {
+                    if (p.SessionId != Session) continue;
+                    if (p.ProcessName.Equals("ms-teams", StringComparison.OrdinalIgnoreCase)) teams = true;
+                    if (chatApps.Contains(p.ProcessName)) any = true;
+                }
+            }
+            return any;
+        }
+
+        static readonly int Session = Process.GetCurrentProcess().SessionId;
 
         /// <summary>Charge left while on battery; null when plugged in, without a battery, or unknown.</summary>
         static int? BatteryPercent()

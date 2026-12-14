@@ -1,4 +1,7 @@
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
 using System.Linq;
 using System.Threading;
 using System.Windows;
@@ -18,8 +21,10 @@ namespace KeepAlive.Tray
             ("8 hours", TimeSpan.FromHours(8)),
         ];
 
+        /// <summary>Where a second KeepAlive.exe (e.g. "KeepAlive --for 2h") passes its command line to the running one.</summary>
+        static readonly string PipeName = $"KeepAlive_{Process.GetCurrentProcess().SessionId}";
+
         Mutex? _mutex;
-        EventWaitHandle? _showEvent;
         WF.NotifyIcon? _tray;
         WF.ToolStripMenuItem? _statusItem, _onItem, _offItem, _startupItem;
         MainWindow? _win;
@@ -31,10 +36,19 @@ namespace KeepAlive.Tray
         {
             base.OnStartup(e);
 
+            var command = CommandLine.Parse(e.Args, DateTimeOffset.Now);
+            if (command.Help)
+            {
+                MessageBox.Show(command.Error is { } error ? $"{error}\n\n{CommandLine.Help}" : CommandLine.Help, "KeepAlive",
+                    MessageBoxButton.OK, command.Error is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                Shutdown(command.Error is null ? 0 : 2);
+                return;
+            }
+
             _mutex = new Mutex(true, "KeepAlive_single_instance", out bool first);
             if (!first)
             {
-                try { EventWaitHandle.OpenExisting("KeepAlive_show").Set(); } catch (WaitHandleCannotBeOpenedException) { }
+                Forward(e.Args);
                 Shutdown();
                 return;
             }
@@ -67,15 +81,70 @@ namespace KeepAlive.Tray
                 _tray.ShowBalloonTip(3000, "KeepAlive is still running", "Find it in the tray. Right-click the icon to turn it on or off, or to exit.", WF.ToolTipIcon.Info);
             };
 
-            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "KeepAlive_show");
-            new Thread(() =>
-            {
-                while (_showEvent.WaitOne()) Dispatcher.BeginInvoke(() => _win?.ShowAndFocus());
-            }) { IsBackground = true, Name = "ShowListener" }.Start();
+            new Thread(Listen) { IsBackground = true, Name = "CommandListener" }.Start();
 
             BuildTray();
             _engine.Changed += RefreshTray;
-            if (!e.Args.Contains("--tray")) _win.ShowAndFocus();
+            _engine.CameBack += absence =>
+            {
+                if (_settings.WelcomeBack) _tray?.ShowBalloonTip(5000, "Welcome back", StatusText.Welcome(absence), WF.ToolTipIcon.None);
+            };
+            if (command.ChangesStatus) Run(command, announce: false);
+            else if (!command.Tray) _win.ShowAndFocus();
+        }
+
+        /// <summary>Does what a command line asks, from this start or forwarded by a second KeepAlive.exe.</summary>
+        void Run(Command command, bool announce)
+        {
+            if (_engine is null) return;
+            if (command.Toggle) _engine.Toggle();
+            else if (command.Set is { } status) _engine.Set(status);
+            else
+            {
+                if (!command.Tray) _win?.ShowAndFocus();
+                return;
+            }
+            if (announce) _tray?.ShowBalloonTip(1500, "KeepAlive", StatusText.Title(_engine) + ".", WF.ToolTipIcon.None);
+        }
+
+        /// <summary>Passes this command line to the KeepAlive that's already running.</summary>
+        static void Forward(string[] args)
+        {
+            try
+            {
+                using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+                pipe.Connect(3000);
+                using var writer = new StreamWriter(pipe);
+                writer.Write(string.Join("\n", args));
+            }
+            catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException) { }
+        }
+
+        /// <summary>Receives command lines from <see cref="Forward"/>. Only processes of the same user can connect.</summary>
+        void Listen()
+        {
+            while (true)
+            {
+                try
+                {
+                    using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
+                    pipe.WaitForConnection();
+                    using var reader = new StreamReader(pipe);
+                    var text = reader.ReadToEnd();
+                    string[] args = text.Length == 0 ? [] : text.Split('\n');
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        var command = CommandLine.Parse(args, DateTimeOffset.Now);
+                        if (!command.Help) Run(command, announce: true);
+                    });
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException ex)
+                {
+                    Log.Write($"Can't receive commands from other KeepAlive.exe starts: {ex.Message}");
+                    return;
+                }
+            }
         }
 
         void BuildTray()
@@ -90,6 +159,21 @@ namespace KeepAlive.Tray
             foreach (var (label, duration) in Durations)
                 forItem.DropDownItems.Add(label, null, (_, _) => _engine!.Set(Status.For(duration, DateTimeOffset.Now)));
             menu.Items.Add(forItem);
+            var untilItem = new WF.ToolStripMenuItem("Keep me available until");
+            untilItem.DropDown.Opening += (_, _) =>
+            {
+                // The next few whole hours, worked out when the menu opens.
+                untilItem.DropDownItems.Clear();
+                var next = DateTime.Today.AddHours(DateTime.Now.Hour + 1);
+                for (int i = 0; i < 6; i++)
+                {
+                    var at = next.AddHours(i);
+                    untilItem.DropDownItems.Add(at.ToString("t"), null,
+                        (_, _) => _engine!.Set(Status.UntilTime(TimeOnly.FromDateTime(at), DateTimeOffset.Now)));
+                }
+            };
+            untilItem.DropDownItems.Add("..."); // so the arrow shows before the first opening
+            menu.Items.Add(untilItem);
             _offItem = new WF.ToolStripMenuItem("Turn off", null, (_, _) => _engine!.Set(Status.Off));
             menu.Items.Add(_offItem);
             menu.Items.Add(new WF.ToolStripSeparator());
@@ -172,6 +256,8 @@ namespace KeepAlive.Tray
                     PauseReason.Locked => "The PC is locked, so apps show you as away until you unlock it.",
                     PauseReason.LowBattery => $"{d.Reason}, so apps may show you as away. KeepAlive resumes when you plug in.",
                     PauseReason.Break => $"On a break: apps show you as away.{resumes}",
+                    PauseReason.NoChatApp => "No chat app is running (Teams, Slack, Zoom, Webex), so there's nobody to stay available for. " +
+                                             "KeepAlive resumes when one starts.",
                     PauseReason.LongAbsence => $"You've been away for {Policy.Format(engine.AwayFor)}, longer than a short break, " +
                                                "so apps show you as away. KeepAlive resumes when you're back.",
                     _ => $"Outside your work hours, so apps show you as away as usual.{resumes}",
@@ -182,6 +268,27 @@ namespace KeepAlive.Tray
             else if (d.Next is not null) detail += " After that, your work hours are over.";
             return detail;
         }
+
+        /// <summary>What Teams shows, from its log, or null if Teams isn't running. Warns when it doesn't match what KeepAlive is doing.</summary>
+        public static (string Text, bool Warning)? Teams(Engine engine)
+        {
+            if (engine.TeamsAvailability is not { } a) return null;
+            if (engine.Covering && TeamsLog.IsAway(a))
+                return ($"Teams shows you as {TeamsLog.Describe(a)}. If you didn't choose that in Teams, it should switch back within a minute or two.", true);
+            return ($"Teams shows you as {TeamsLog.Describe(a)}.", false);
+        }
+
+        /// <summary>"Today: 3 breaks covered, 47 min in all.", or null if none.</summary>
+        public static string? Today(Coverage today) =>
+            today.Date == DateOnly.FromDateTime(DateTime.Now) && today.Breaks > 0
+                ? $"Today: {today.Breaks} {(today.Breaks == 1 ? "break" : "breaks")} covered, {Policy.Format(today.Covered)} in all."
+                : null;
+
+        public static string Welcome(Absence a) =>
+            a.Fully ? $"You were away for {Policy.Format(a.Duration)} and stayed available."
+            : a.Covered < TimeSpan.FromMinutes(1) ? $"You were away for {Policy.Format(a.Duration)}. KeepAlive was paused, so apps showed you as away."
+            : $"You were away for {Policy.Format(a.Duration)}. KeepAlive kept you available for the first {Policy.Format(a.Covered)}, " +
+              "then apps showed you as away.";
 
         /// <summary>"14:00" today, otherwise "Monday 09:00" (or "at 14:00" / "on Monday at 09:00" with <paramref name="withDay"/>).</summary>
         static string When(DateTime t, bool withDay = false)

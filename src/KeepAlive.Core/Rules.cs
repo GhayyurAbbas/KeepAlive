@@ -65,6 +65,15 @@ public sealed class Rules
     /// <summary>Turn "On" off after this long, so it's never left on all night. Not used with work hours, which already end each day.</summary>
     public TimeSpan? TurnOffAfter { get; set; }
 
+    /// <summary>Pause unless one of <see cref="ChatApps"/> is running: no chat app, nobody to stay available for.</summary>
+    public bool OnlyWhileChatAppRuns { get; set; }
+
+    /// <summary>Process names (without .exe) that count as chat apps.</summary>
+    public List<string> ChatApps { get; set; } = [.. DefaultChatApps];
+
+    /// <summary>New and classic Teams, Slack, Zoom, Webex, Skype for Business.</summary>
+    public static readonly IReadOnlyList<string> DefaultChatApps = ["ms-teams", "Teams", "slack", "Zoom", "CiscoCollabHost", "webex", "lync"];
+
     /// <summary>Pause while on battery below this percentage.</summary>
     public int? PauseBelowBattery { get; set; }
 

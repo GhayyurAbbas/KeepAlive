@@ -20,6 +20,14 @@ public sealed record Status(Mode Mode, DateTimeOffset? Until = null, DateTimeOff
 
     public static Status For(TimeSpan duration, DateTimeOffset now) => new(Mode.Until, now + duration, now);
 
+    /// <summary>Until the next time the clock shows <paramref name="time"/>: today, or tomorrow if it has passed.</summary>
+    public static Status UntilTime(TimeOnly time, DateTimeOffset now)
+    {
+        var at = now.Date + time.ToTimeSpan();
+        if (at <= now.DateTime) at = at.AddDays(1);
+        return new(Mode.Until, new DateTimeOffset(at, now.Offset), now);
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsOn => Mode != Mode.Off;
 
@@ -36,7 +44,9 @@ public sealed record Status(Mode Mode, DateTimeOffset? Until = null, DateTimeOff
 /// <param name="AwayFor">
 /// Time since the user's own last input, not counting KeepAlive's. Null means the same as <paramref name="Idle"/>.
 /// </param>
-public readonly record struct Conditions(DateTimeOffset Now, TimeSpan Idle, bool Locked = false, int? BatteryPercent = null, TimeSpan? AwayFor = null);
+/// <param name="ChatAppRunning">Whether one of <see cref="Rules.ChatApps"/> is running; null when not checked.</param>
+public readonly record struct Conditions(DateTimeOffset Now, TimeSpan Idle, bool Locked = false, int? BatteryPercent = null,
+    TimeSpan? AwayFor = null, bool? ChatAppRunning = null);
 
 public enum Act
 {
@@ -53,7 +63,7 @@ public enum Act
 }
 
 /// <summary>Why KeepAlive is paused.</summary>
-public enum PauseReason { None, Locked, LowBattery, OutsideWorkHours, Break, LongAbsence }
+public enum PauseReason { None, Locked, LowBattery, OutsideWorkHours, Break, LongAbsence, NoChatApp }
 
 /// <param name="Reason">Short, for the log.</param>
 /// <param name="Next">When this pause ends or the current stretch of work hours does, if known.</param>
@@ -81,6 +91,9 @@ public static class Policy
         if (now.Locked) return new(Act.Pause, "The PC is locked", Pause: PauseReason.Locked);
         if (rules.PauseBelowBattery is { } min && now.BatteryPercent is { } pct && pct < min)
             return new(Act.Pause, $"The battery is low ({pct}%)", Pause: PauseReason.LowBattery);
+        // Nobody to stay available for: let the PC sleep. Like the battery, this applies to every mode.
+        if (rules.OnlyWhileChatAppRuns && now.ChatAppRunning == false)
+            return new(Act.Pause, "No chat app is running", Pause: PauseReason.NoChatApp);
 
         var local = now.Now.DateTime; // clock time in the PC's time zone
         DateTime? workEnd = null;

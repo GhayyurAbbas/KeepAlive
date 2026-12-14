@@ -135,7 +135,10 @@
                         <TextBlock x:Name="StatusTitle" FontSize="20" FontWeight="SemiBold" Text="Off" TextWrapping="Wrap"/>
                         <TextBlock x:Name="StatusDetail" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock x:Name="TeamsText" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"/>
                         <TextBlock x:Name="LastNudge" Margin="0,4,0,0" FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+                        <TextBlock x:Name="TodayText" Margin="0,2,0,0" FontSize="12"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
                         <Button x:Name="ToggleButton" MinWidth="160" Margin="0,14,0,0" HorizontalAlignment="Left"
                                 Style="{DynamicResource AccentButtonStyle}" Click="Toggle_Click"/>
@@ -157,7 +160,8 @@
                                    Text="Does what you ask, for as long as you ask, ignoring work hours and breaks."/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Style="{StaticResource CardControls}">
-                        <ComboBox x:Name="DurationBox" MinWidth="120"/>
+                        <ComboBox x:Name="DurationBox" MinWidth="120" SelectionChanged="Duration_Changed"/>
+                        <ComboBox x:Name="UntilBox" MinWidth="100" Margin="8,0,0,0" AutomationProperties.Name="Until"/>
                         <Button Content="Start" MinWidth="70" Margin="8,0,0,0" Click="StartFor_Click"/>
                     </StackPanel>
                 </Grid>
@@ -184,6 +188,24 @@
                         <CheckBox x:Name="CoverCheck" Style="{StaticResource Switch}" Checked="Rules_Changed" Unchecked="Rules_Changed"
                                   AutomationProperties.Name="Short breaks only"/>
                     </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <Grid Style="{StaticResource CardRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource CardIcon}" Text="&#xE8BD;"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Only while a chat app is running"/>
+                        <TextBlock Style="{StaticResource CardDescription}"
+                                   Text="Teams, Slack, Zoom or Webex. Without one there's nobody to stay available for, so your PC sleeps as usual."/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="2" x:Name="ChatAppCheck" Style="{StaticResource Switch}" Checked="Rules_Changed" Unchecked="Rules_Changed"
+                              AutomationProperties.Name="Only while a chat app is running"/>
                 </Grid>
             </Border>
 
@@ -302,6 +324,24 @@
                     </StackPanel>
                     <CheckBox Grid.Column="2" x:Name="StartupCheck" Style="{StaticResource Switch}" Click="Startup_Click"
                               AutomationProperties.Name="Start with Windows"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <Grid Style="{StaticResource CardRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource CardIcon}" Text="&#xE8E1;"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Welcome back summary"/>
+                        <TextBlock Style="{StaticResource CardDescription}"
+                                   Text="When you're back from a break of 5 minutes or more, tells you how long you were away and whether you stayed available."/>
+                    </StackPanel>
+                    <CheckBox Grid.Column="2" x:Name="WelcomeCheck" Style="{StaticResource Switch}" Click="Welcome_Click"
+                              AutomationProperties.Name="Welcome back summary"/>
                 </Grid>
             </Border>
 

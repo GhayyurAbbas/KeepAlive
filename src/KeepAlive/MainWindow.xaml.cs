@@ -37,7 +37,10 @@ namespace KeepAlive.Tray
                 System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
 
             foreach (var (label, _) in App.Durations) DurationBox.Items.Add(label);
+            DurationBox.Items.Add("Until");
             DurationBox.SelectedIndex = 1;
+            foreach (var t in Times) UntilBox.Items.Add(t.ToString("t"));
+            UntilBox.SelectedIndex = TimeIndex(new TimeOnly(17, 0));
             HotkeyKeys.Text = hotkey.Text;
             HotkeyText.Text = hotkey.Registered
                 ? "Turns KeepAlive on or off from anywhere."
@@ -99,6 +102,18 @@ namespace KeepAlive.Tray
             StatusGlyph.Foreground = filled ? Brushes.White : brush;
             ToggleButton.Content = s.IsOn ? "Turn off" : "Keep me available";
 
+            if (StatusText.Teams(_engine) is { } teams)
+            {
+                TeamsText.Text = teams.Text;
+                TeamsText.SetResourceReference(TextBlock.ForegroundProperty,
+                    teams.Warning ? "SystemFillColorCautionBrush" : "TextFillColorSecondaryBrush");
+                TeamsText.Visibility = Visibility.Visible;
+            }
+            else TeamsText.Visibility = Visibility.Collapsed;
+            var today = StatusText.Today(_settings.Today);
+            TodayText.Text = today;
+            TodayText.Visibility = today is null ? Visibility.Collapsed : Visibility.Visible;
+
             if (s.IsOn && _engine.LastNudge is { } last)
             {
                 LastNudge.Text = $"Last kept you active {Policy.Format(DateTimeOffset.Now - last)} ago.";
@@ -107,6 +122,7 @@ namespace KeepAlive.Tray
             else LastNudge.Visibility = Visibility.Collapsed;
 
             StartupCheck.IsChecked = _settings.StartWithWindows;
+            WelcomeCheck.IsChecked = _settings.WelcomeBack;
         }
 
         /// <summary>Shows the saved rules. Rules that are off show sensible values to start from.</summary>
@@ -116,6 +132,7 @@ namespace KeepAlive.Tray
             var r = _settings.Rules;
             CoverCheck.IsChecked = r.CoverAwayUpTo is not null;
             CoverBox.SelectedIndex = Nearest(CoverMinutes, r.CoverAwayUpTo?.TotalMinutes ?? 30);
+            ChatAppCheck.IsChecked = r.OnlyWhileChatAppRuns;
 
             var hours = r.WorkHours ?? WorkHours.Default;
             WorkHoursCheck.IsChecked = r.WorkHours is not null;
@@ -141,6 +158,7 @@ namespace KeepAlive.Tray
             if (_loading) return;
             var r = _settings.Rules;
             r.CoverAwayUpTo = CoverCheck.IsChecked == true ? TimeSpan.FromMinutes(CoverMinutes[CoverBox.SelectedIndex]) : null;
+            r.OnlyWhileChatAppRuns = ChatAppCheck.IsChecked == true;
             r.WorkHours = WorkHoursCheck.IsChecked == true
                 ? new WorkHours(_dayButtons.Where(b => b.IsChecked == true).Select(b => (DayOfWeek)b.Tag).ToArray(),
                     new TimeRange(Times[WorkStartBox.SelectedIndex], Times[WorkEndBox.SelectedIndex]))
@@ -178,10 +196,25 @@ namespace KeepAlive.Tray
 
         void Toggle_Click(object sender, RoutedEventArgs e) => _engine.Toggle();
 
+        bool UntilChosen => DurationBox.SelectedIndex == App.Durations.Length;
+
+        void Duration_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (UntilBox is not null) UntilBox.Visibility = UntilChosen ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         void StartFor_Click(object sender, RoutedEventArgs e)
         {
             if (DurationBox.SelectedIndex < 0) return;
-            _engine.Set(Status.For(App.Durations[DurationBox.SelectedIndex].Duration, DateTimeOffset.Now));
+            _engine.Set(UntilChosen
+                ? Status.UntilTime(Times[UntilBox.SelectedIndex], DateTimeOffset.Now)
+                : Status.For(App.Durations[DurationBox.SelectedIndex].Duration, DateTimeOffset.Now));
+        }
+
+        void Welcome_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.WelcomeBack = WelcomeCheck.IsChecked == true;
+            _settings.Save();
         }
 
         void Startup_Click(object sender, RoutedEventArgs e)

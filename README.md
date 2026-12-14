@@ -16,18 +16,25 @@ grab a coffee, read a printout, or wait for a long build. Turn it off, and every
 - **Nothing moves.** It never moves your cursor, never presses a key, never touches your windows.
 - **Only when you're away.** It does nothing while you're using the PC, and acts only after a minute without input.
 - **Works with any app.** Teams (new and classic), Slack, Zoom, Outlook, Webex: anything that goes by Windows' idle time.
-- **On for a while, or until you stop it.** Keep available for 30 minutes to 8 hours, or until you turn it off.
+- **On for a while, until a time, or until you stop it.** Keep available for 30 minutes to 8 hours, until 17:30,
+  or until you turn it off.
+- **Shows what Teams shows.** The window reads your status from new Teams' log on your PC and warns you if
+  Teams shows you as away while KeepAlive is on.
+- **"Welcome back."** After a break of 5 minutes or more, it tells you how long you were away and whether you
+  stayed available, and keeps a total for the day.
 - **Rules, so it's never on when it shouldn't be:**
   - **Short breaks only**: covers coffee breaks and reading, not long absences. After the limit you choose
     (15 minutes to 2 hours since your own last input), apps show you as away as usual.
+  - **Only while a chat app is running**: without Teams, Slack, Zoom or Webex open, your PC sleeps as usual.
   - **Work hours**, e.g. Sun–Thu 9:00–18:00. Outside them you show as away as usual, even if you forget KeepAlive is on.
   - **A daily break**, e.g. 13:00–14:00 for lunch.
   - **A time limit**, so it turns itself off after a few hours (when you don't use work hours).
   - **Battery guard**: pauses on battery below a level you choose.
-- **Ctrl+Alt+K** turns it on or off from anywhere.
+- **Ctrl+Alt+K** turns it on or off from anywhere, and a [command line](#command-line) lets shortcuts, scripts
+  and Task Scheduler do the same.
 - **No account, no network, no admin rights.** No sign-in to Microsoft 365, nothing sent anywhere.
 
-<p align="center"><img src="assets/screenshot.png" width="440" alt="The KeepAlive window: keeping you available until 6:00 PM, with work hours Monday to Friday 9:00 to 18:00, a lunch break and a battery guard"></p>
+<p align="center"><img src="assets/screenshot.png" width="480" alt="The KeepAlive window in the style of Windows 11 Settings: keeping you available, Teams shows you as Available, and rules as cards with toggle switches"></p>
 
 ## How it works
 
@@ -84,6 +91,20 @@ cd KeepAlive
 dotnet run --project src/KeepAlive -c Release
 ```
 
+## Command line
+
+```powershell
+KeepAlive --on              # keep me available until I turn it off
+KeepAlive --off
+KeepAlive --toggle
+KeepAlive --for 2h          # also 30m, 1h30m, 90
+KeepAlive --until 17:30     # also 5:30pm
+```
+
+If KeepAlive is running, it's told what to do; otherwise it starts in the tray. Add `--tray` to start it
+without opening the window. For example, a Task Scheduler task at 8:55 on weekdays running
+`KeepAlive --until 17:30` keeps you available for the working day.
+
 ## FAQ
 
 **Teams still shows me as Away.**
@@ -93,6 +114,11 @@ ignores KeepAlive's input; switch to another window. Teams also shows you as awa
 
 **Will it keep me "Available" during a meeting or when I set "Do not disturb"?**
 KeepAlive doesn't change the status you set. It only stops Teams from switching you to Away because you're idle.
+
+**How does KeepAlive know my Teams status?**
+New Teams writes your status to a log file on your PC (under `%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe`).
+KeepAlive reads only the lines with your status, keeps nothing but the latest one, and sends nothing
+anywhere. Classic Teams doesn't write this, so the window shows nothing for it.
 
 **Why does Windows show a SmartScreen warning?**
 Releases aren't code-signed yet, so Windows doesn't know the publisher. Click **More info → Run anyway**,

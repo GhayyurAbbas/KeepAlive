@@ -242,4 +242,28 @@ public class PolicyTests
     [InlineData(3600, "1 h")]
     [InlineData(4800, "1 h 20 min")]
     public void Format_is_short(int seconds, string expected) => Assert.Equal(expected, Policy.Format(TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void Only_while_a_chat_app_runs()
+    {
+        var rules = new Rules { OnlyWhileChatAppRuns = true };
+        var noApp = Policy.Decide(Status.On(T0), new Conditions(T0, TimeSpan.FromMinutes(2), ChatAppRunning: false), rules);
+        Assert.Equal(Act.Pause, noApp.Act);
+        Assert.Equal(PauseReason.NoChatApp, noApp.Pause);
+        Assert.Equal(Act.Nudge, Policy.Decide(Status.On(T0), new Conditions(T0, TimeSpan.FromMinutes(2), ChatAppRunning: true), rules).Act);
+        // "For a while" too: with no chat app there's nobody to stay available for.
+        Assert.Equal(Act.Pause, Policy.Decide(Status.For(TimeSpan.FromHours(1), T0), new Conditions(T0, TimeSpan.FromMinutes(2), ChatAppRunning: false), rules).Act);
+    }
+
+    [Fact]
+    public void Chat_apps_are_ignored_without_the_rule() =>
+        Assert.Equal(Act.Nudge, Policy.Decide(Status.On(T0), new Conditions(T0, TimeSpan.FromMinutes(2), ChatAppRunning: false), new Rules()).Act);
+
+    [Fact]
+    public void Until_a_time_of_day()
+    {
+        Assert.Equal(new DateTimeOffset(2026, 12, 11, 17, 30, 0, T0.Offset), Status.UntilTime(T(17, 30), T0).Until);
+        Assert.Equal(new DateTimeOffset(2026, 12, 12, 9, 0, 0, T0.Offset), Status.UntilTime(T(9), T0).Until); // now: tomorrow
+        Assert.Equal(Act.Expire, Decide(Status.UntilTime(T(17, 30), T0), TimeSpan.Zero, now: At(11, 17, 30)).Act);
+    }
 }
