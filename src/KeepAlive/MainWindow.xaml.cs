@@ -38,9 +38,10 @@ namespace KeepAlive.Tray
 
             foreach (var (label, _) in App.Durations) DurationBox.Items.Add(label);
             DurationBox.SelectedIndex = 1;
+            HotkeyKeys.Text = hotkey.Text;
             HotkeyText.Text = hotkey.Registered
-                ? $"Press {hotkey.Text} anywhere to turn KeepAlive on or off."
-                : $"{hotkey.Text} is taken by another app, so use the tray icon to turn KeepAlive on or off.";
+                ? "Turns KeepAlive on or off from anywhere."
+                : "Taken by another app, so use the tray icon to turn KeepAlive on or off.";
 
             // Day buttons in the order of the user's week (Sunday or Monday first).
             var first = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
@@ -50,9 +51,10 @@ namespace KeepAlive.Tray
                 var b = new ToggleButton
                 {
                     Content = CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day),
-                    Tag = day, MinWidth = 46, Margin = new Thickness(0, 0, 4, 0),
+                    Tag = day, MinWidth = 52, Margin = new Thickness(0, 0, 4, 4),
                 };
-                b.Click += Rules_Changed;
+                b.Checked += Rules_Changed;
+                b.Unchecked += Rules_Changed;
                 DaysPanel.Children.Add(b);
                 return b;
             }).ToArray();
@@ -87,10 +89,14 @@ namespace KeepAlive.Tray
             // Same look as the tray icon: filled when working, a ring when off or paused.
             var c = !s.IsOn ? Icons.Grey : _engine.Problem is not null ? Icons.Amber : Icons.Green;
             var brush = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
-            bool filled = s.IsOn && (_engine.Problem is not null || _engine.Decision.Act != Act.Pause);
+            bool paused = s.IsOn && _engine.Problem is null && _engine.Decision.Act == Act.Pause;
+            bool filled = s.IsOn && !paused;
             StatusDot.Fill = filled ? brush : Brushes.Transparent;
             StatusDot.Stroke = brush;
             StatusDot.StrokeThickness = filled ? 0 : 2.5;
+            // Segoe Fluent Icons: checkmark, warning, pause, power.
+            StatusGlyph.Text = !s.IsOn ? "\uE7E8" : _engine.Problem is not null ? "\uE7BA" : paused ? "\uE769" : "\uE73E";
+            StatusGlyph.Foreground = filled ? Brushes.White : brush;
             ToggleButton.Content = s.IsOn ? "Turn off" : "Keep me available";
 
             if (s.IsOn && _engine.LastNudge is { } last)
@@ -154,12 +160,14 @@ namespace KeepAlive.Tray
         {
             CoverBox.IsEnabled = CoverCheck.IsChecked == true;
             bool work = WorkHoursCheck.IsChecked == true;
-            WorkHoursPanel.IsEnabled = work;
-            BreakStartBox.IsEnabled = BreakEndBox.IsEnabled = BreakCheck.IsChecked == true;
+            WorkHoursPanel.Visibility = work ? Visibility.Visible : Visibility.Collapsed;
+            BreakPanel.Visibility = BreakCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             // Work hours already end every day, so the time limit only applies without them.
             LimitCheck.IsEnabled = !work;
             LimitBox.IsEnabled = !work && LimitCheck.IsChecked == true;
-            LimitNote.Visibility = work ? Visibility.Visible : Visibility.Collapsed;
+            LimitDescription.Text = work
+                ? "Not needed while work hours are on: they end every day."
+                : "Turns KeepAlive off by itself, in case you forget.";
             BatteryBox.IsEnabled = BatteryCheck.IsChecked == true;
         }
 
