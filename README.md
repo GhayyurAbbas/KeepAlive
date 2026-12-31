@@ -61,6 +61,16 @@ When KeepAlive is off, it sends nothing and lets Windows apply its power setting
   asked. Low battery and a locked PC still pause it.
 - **More than one break?** The window shows one; add more to `Rules.Breaks` in `%LOCALAPPDATA%\KeepAlive\settings.json`.
 
+## Privacy
+
+- **Nothing is sent anywhere.** KeepAlive makes no network connections, has no account and no telemetry.
+- **Teams status** is read from new Teams' log file on your PC. Only the lines with your status are read, and
+  only the latest status is kept, in memory.
+- **What it stores**, all in `%LOCALAPPDATA%\KeepAlive\`:
+  - `settings.json`: your rules, and today's total of breaks and covered time.
+  - `keepalive.log`: when it turned on, off, paused or resumed, how long your breaks were, and errors.
+- **Start with Windows** adds an entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+
 ## Install
 
 **winget** (once the package is approved):

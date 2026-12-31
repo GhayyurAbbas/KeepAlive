@@ -1,8 +1,11 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
 PackageIdentifier: GhayyurAbbas.KeepAlive
 PackageVersion: 1.2.0
 PackageLocale: en-US
 Publisher: KeepAlive contributors
 PublisherUrl: https://github.com/GhayyurAbbas
+PrivacyUrl: https://github.com/GhayyurAbbas/KeepAlive/blob/main/README.md#privacy
 PackageName: KeepAlive
 PackageUrl: https://github.com/GhayyurAbbas/KeepAlive
 License: MIT
@@ -27,4 +30,4 @@ Tags:
   - zoom
   - tray
 ManifestType: defaultLocale
-ManifestVersion: 1.6.0
+ManifestVersion: 1.28.0
