@@ -73,10 +73,18 @@ When KeepAlive is off, it sends nothing and lets Windows apply its power setting
 
 ## Install
 
-**winget** (once the package is approved):
+**winget**, built into Windows 10 and 11:
 
 ```powershell
 winget install GhayyurAbbas.KeepAlive
+```
+
+`winget upgrade GhayyurAbbas.KeepAlive` gets new versions.
+
+**Scoop:**
+
+```powershell
+scoop install https://raw.githubusercontent.com/GhayyurAbbas/KeepAlive/main/packaging/scoop/keepalive.json
 ```
 
 **Or download** the zip for your PC from the [latest release](https://github.com/GhayyurAbbas/KeepAlive/releases/latest),
